@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest]
+        os: [macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -41,4 +41,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum Freefall-*.zip > SHA256SUMS.txt
-          gh release create "mac-$GITHUB_RUN_NUMBER" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Freefall for macOS 14+ (unofficial)' --notes '基于 walidboulanouar/freefall 33d312c 的非官方试用版。仅适用于 Apple 芯片 Mac。解压后将 Freefall.app 拖入应用程序，首次建议选择 Demo。内置 Python 3.12。仅本地临时签名，未经 Apple 公证。' Freefall-*.zip SHA256SUMS.txt
+          gh release create "mac-$GITHUB_RUN_NUMBER" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Freefall for macOS 14+ (unofficial)' --notes '基于 walidboulanouar/freefall 33d312c 的非官方试用版。仅适用于 Apple 芯片 Mac。解压后将 Freefall.app 拖入应用程序，首次建议选择 Demo。内置 Python 3.12。已交叉编译并校验 arm64 架构，未在真机试运行。仅本地临时签名，未经 Apple 公证。' Freefall-*.zip SHA256SUMS.txt

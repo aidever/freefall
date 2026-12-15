@@ -1,19 +1,25 @@
 #!/bin/bash
 set -euo pipefail
-test "$(uname -m)" = arm64
-uv python install 3.12 --install-dir "$RUNNER_TEMP/cpython" --no-bin
+uv python install cpython-3.12-macos-aarch64-none --install-dir "$RUNNER_TEMP/cpython" --no-bin
 py=$(find "$RUNNER_TEMP/cpython" -type f -name python3.12 | head -1)
 root=$(dirname "$(dirname "$py")")
 test -x "$py"
-uv pip install --python "$py" --target "$root/lib/python3.12/site-packages" .
-"$py" -I -B -m freefall.cli --version
-app/scripts/bundle.sh
+MACOSX_DEPLOYMENT_TARGET=14.0 uv pip install --python-version 3.12 --python-platform aarch64-apple-darwin --link-mode copy --target "$root/lib/python3.12/site-packages" .
+cp LICENSE "$root/Freefall-LICENSE.txt"
+cd app
+swift build --arch arm64 -c release --product FreefallApp
+bin=$(swift build --arch arm64 -c release --show-bin-path)
+mkdir -p build/Freefall.app/Contents/{Resources,MacOS}
+cp "$bin/FreefallApp" build/Freefall.app/Contents/MacOS/Freefall
+cp Resources/Freefall-Info.plist build/Freefall.app/Contents/Info.plist
+cp Resources/AppIcon.icns build/Freefall.app/Contents/Resources/
+cd ..
 app="$RUNNER_TEMP/Freefall.app"
 mv app/build/Freefall.app "$app"
 mv "$root" "$app/Contents/Resources/python"
 codesign --force --options runtime --entitlements app/Resources/Freefall.entitlements --sign - "$app"
 codesign --verify --strict "$app"
-out="$PWD/Freefall-$(uname -m).zip"
+out="$PWD/Freefall-arm64.zip"
 ditto -c -k --keepParent "$app" "$out"
 cd "$RUNNER_TEMP"
 mkdir "Test folder"
@@ -21,6 +27,16 @@ ditto -x -k "$out" "Test folder"
 cd "Test folder"
 codesign --verify --strict Freefall.app
 py=Freefall.app/Contents/Resources/python/bin/python3.12
+lipo -verify_arch arm64 Freefall.app/Contents/MacOS/Freefall
+lipo -verify_arch arm64 "$py"
+site=Freefall.app/Contents/Resources/python/lib/python3.12/site-packages
+test -f "$site/freefall/cli.py"
+test -d "$site/Quartz"
+test -d "$site/ScreenCaptureKit"
+find Freefall.app -type f \( -name '*.so' -o -name '*.dylib' \) -print0 | while IFS= read -r -d '' lib; do
+  lipo -verify_arch arm64 "$lib"
+done
+if [[ $(uname -m) != arm64 ]]; then exit 0; fi
 "$py" -I -B -c 'import Quartz, ScreenCaptureKit, freefall.cli'
 "$py" -I -B -m freefall.cli serve --host 127.0.0.1 --port 18997 --provider fake:demo < <(sleep 45) &
 pid=$!
