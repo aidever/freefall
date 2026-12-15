@@ -7,8 +7,8 @@ test -x "$py"
 MACOSX_DEPLOYMENT_TARGET=14.0 uv pip install --python-version 3.12 --python-platform aarch64-apple-darwin --link-mode copy --target "$root/lib/python3.12/site-packages" .
 cp LICENSE "$root/Freefall-LICENSE.txt"
 cd app
-swift build --arch arm64 -c release --product FreefallApp
-bin=$(swift build --arch arm64 -c release --show-bin-path)
+MACOSX_DEPLOYMENT_TARGET=14.0 swift build --arch arm64 -c release --product FreefallApp
+bin=$(MACOSX_DEPLOYMENT_TARGET=14.0 swift build --arch arm64 -c release --show-bin-path)
 mkdir -p build/Freefall.app/Contents/{Resources,MacOS}
 cp "$bin/FreefallApp" build/Freefall.app/Contents/MacOS/Freefall
 cp Resources/Freefall-Info.plist build/Freefall.app/Contents/Info.plist
@@ -27,14 +27,14 @@ ditto -x -k "$out" "Test folder"
 cd "Test folder"
 codesign --verify --strict Freefall.app
 py=Freefall.app/Contents/Resources/python/bin/python3.12
-lipo -verify_arch arm64 Freefall.app/Contents/MacOS/Freefall
-lipo -verify_arch arm64 "$py"
+lipo Freefall.app/Contents/MacOS/Freefall -verify_arch arm64
+lipo "$py" -verify_arch arm64
 site=Freefall.app/Contents/Resources/python/lib/python3.12/site-packages
 test -f "$site/freefall/cli.py"
 test -d "$site/Quartz"
 test -d "$site/ScreenCaptureKit"
 find Freefall.app -type f \( -name '*.so' -o -name '*.dylib' \) -print0 | while IFS= read -r -d '' lib; do
-  lipo -verify_arch arm64 "$lib"
+  lipo "$lib" -verify_arch arm64
 done
 if [[ $(uname -m) != arm64 ]]; then exit 0; fi
 "$py" -I -B -c 'import Quartz, ScreenCaptureKit, freefall.cli'
