@@ -173,6 +173,8 @@ public enum BrainLaunch {
         let serve = ["-m", "freefall.cli", "serve", "--host", host, "--port", String(port), "--provider", providerSpec]
         let nearRoot = rootNextTo(bundlePath: bundlePath)
         let roots = [install?.root, nearRoot].compactMap { $0 }.filter { exists($0 + "/pyproject.toml") }
+        let embedded = bundlePath + "/Contents/Resources/python/bin/python3.12"
+        if exists(embedded) { return Command(executable: embedded, arguments: ["-I", "-B"] + serve) }
         let pythons = [install?.python] + roots.map { $0 + "/.venv/bin/python" }
         if let py = pythons.compactMap({ $0 }).first(where: exists) {
             return Command(executable: py, arguments: serve)

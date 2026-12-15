@@ -1,0 +1,44 @@
+name: Package Freefall
+on:
+  push:
+    branches: [mac-release]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.repository == 'aidever/freefall'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install uv==0.13.15
+          export PATH="$RUNNER_TEMP/tools/bin:$PATH"
+          bash scripts/portable.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Freefall-${{ matrix.os }}
+          path: Freefall-*.zip
+          if-no-files-found: error
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum Freefall-*.zip > SHA256SUMS.txt
+          gh release create "mac-$GITHUB_RUN_NUMBER" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Freefall for macOS 14+ (unofficial)' --notes '基于 walidboulanouar/freefall 33d312c 的非官方试用版。Apple 芯片请下载 arm64，Intel 请下载 x86_64。解压后将 Freefall.app 拖入应用程序，首次建议选择 Demo。内置 Python 3.12。仅本地临时签名，未经 Apple 公证。' Freefall-*.zip SHA256SUMS.txt
