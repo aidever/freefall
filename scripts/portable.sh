@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+test "$(uname -m)" = arm64
 uv python install 3.12 --install-dir "$RUNNER_TEMP/cpython" --no-bin
 py=$(find "$RUNNER_TEMP/cpython" -type f -name python3.12 | head -1)
 root=$(dirname "$(dirname "$py")")
